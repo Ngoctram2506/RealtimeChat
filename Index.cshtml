@@ -1,0 +1,73 @@
+﻿@{
+    ViewData["Title"] = "Chat Realtime";
+}
+
+<div class="container" style="max-width: 600px; margin-top: 30px;">
+    <h2>Phòng Chat Trực Tuyến (WebSocket / SignalR)</h2>
+    <hr />
+    
+    <!-- Ô nhập tên người dùng -->
+    <div class="form-group mb-3">
+        <label>Tên của bạn:</label>
+        <input type="text" id="userInput" class="form-control" placeholder="Nhập tên..." />
+    </div>
+
+    <!-- Ô nhập nội dung tin nhắn -->
+    <div class="form-group mb-3">
+        <label>Nội dung tin nhắn:</label>
+        <input type="text" id="messageInput" class="form-control" placeholder="Nhập tin nhắn..." />
+    </div>
+
+    <!-- Nút gửi -->
+    <button type="button" id="sendButton" class="btn btn-primary">Gửi tin nhắn</button>
+
+    <hr />
+
+    <!-- Khung hiển thị danh sách tin nhắn -->
+    <h4>Lịch sử trò chuyện:</h4>
+    <ul id="messagesList" class="list-group" style="max-height: 300px; overflow-y: auto;"></ul>
+</div>
+
+<!-- Thư viện JavaScript của SignalR -->
+<script src="https://cdnjs.cloudflare.com/ajax5/libs/microsoft-signalr/6.0.1/signalr.js"></script>
+
+<!-- Code xử lý sự kiện chat -->
+<script>
+    // 1. Kết nối tới Server Hub đã định nghĩa ở Program.cs (/chatHub)
+    const connection = new signalR.HubConnectionBuilder().withUrl("/chatHub").build();
+
+    // Vô hiệu hóa nút gửi cho đến khi kết nối thành công
+    document.getElementById("sendButton").disabled = true;
+
+    // 2. Nhận tin nhắn từ Server đẩy về để hiển thị lên màn hình
+    connection.on("ReceiveMessage", function (user, message) {
+        const li = document.createElement("li");
+        li.className = "list-group-item";
+        // In đậm tên người gửi và nội dung tin nhắn
+        li.textContent = `${user}: ${message}`;
+        document.getElementById("messagesList").appendChild(li);
+    });
+
+    // 3. Bắt đầu kết nối
+    connection.start().then(function () {
+        document.getElementById("sendButton").disabled = false;
+    }).catch(err => console.error(err.toString()));
+
+    // 4. Sự kiện khi bấm nút "Gửi tin nhắn"
+    document.getElementById("sendButton").addEventListener("click", function (event) {
+        const user = document.getElementById("userInput").value;
+        const message = document.getElementById("messageInput").value;
+        
+        if (!user || !message) {
+            alert("Vui lòng nhập tên và nội dung tin nhắn!");
+            return;
+        }
+
+        // Gọi hàm SendMessage đã viết bên file ChatHub.cs của Server
+        connection.invoke("SendMessage", user, message).catch(err => console.error(err.toString()));
+        
+        // Xóa ô nhập nội dung sau khi gửi
+        document.getElementById("messageInput").value = "";
+        event.preventDefault();
+    });
+</script>
